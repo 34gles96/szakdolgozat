@@ -16,7 +16,8 @@
                 "/usr/include/opencv4/**",
                 "/opt/ros/humble/include/cv_bridge",
                 "/opt/ros/humble/include/cv_bridge/cv_bridge",
-                 "/home/base/beamng-ros2-ws/install/beamng_msgs/include/beamng_msgs/**"
+                 "/home/base/beamng-ros2-ws/install/beamng_msgs/include/beamng_msgs/**",
+                 "${workspaceFolder}/install/cam_msg_interface/include/**"
             ],
             "compilerPath": "/usr/bin/g++",
             "cppStandard": "c++17",
