@@ -2,8 +2,10 @@
 #include <sensor_msgs/msg/image.hpp>
 #include <geometry_msgs/msg/pose_stamped.hpp>
 #include <vector>
+#include <string>
 #include <cv_bridge/cv_bridge.h>
 #include <opencv2/opencv.hpp>
+#include <yaml-cpp/yaml.h>
 #include <mutex>
 #include "detectObstacles.hpp"
 #include "ThreadJoinGuard.hpp"
@@ -194,19 +196,63 @@ public:
             cv::StereoSGBM::MODE_SGBM_3WAY);
 
             */
+        /*
+                //============ CONFIG B : ========================
+                const int minDisparity = 0;
 
-        //============ CONFIG B : ========================
-        const int minDisparity = 0;
+                // Number of disparity candidates: 16 * 14 = 224
+                const int numDisparities = 16 * 14; // effect: approximate minimum measurable distance
+
+                const int blockSize = 5;
+
+                // Input images are converted to grayscale before stereo_->compute().
+                const int cn = 1;
+
+                // OpenCV recommended smoothness penalties
+                const int P1 = 8 * cn * blockSize * blockSize;
+                const int P2 = 32 * cn * blockSize * blockSize;
+
+                stereo_ = cv::StereoSGBM::create(
+                    minDisparity,
+                    numDisparities,
+                    blockSize,
+                    P1,
+                    P2,
+                    1,  // disp12MaxDiff
+                    63, // preFilterCap
+                    10, // uniquenessRatio
+                    50, // speckleWindowSize
+                    2,  // speckleRange
+                    cv::StereoSGBM::MODE_SGBM_3WAY);
+        */
+
+        const std::string shared_cfg_path =
+            this->declare_parameter<std::string>(
+                "shared_config_path",
+                "/ADC_27/configData/cam_config/StereoObstacleConfig.yaml");
+
+        const YAML::Node shared_cfg = YAML::LoadFile(shared_cfg_path);
+        const YAML::Node sgbm_cfg = shared_cfg["stereo_sgbm"];
+
+        const int minDisparity = sgbm_cfg["min_disparity"].as<int>();
 
         // Number of disparity candidates: 16 * 14 = 224
-        const int numDisparities = 16 * 14; // effect: approximate minimum measurable distance
+        const int numDisparities = sgbm_cfg["num_disparities"].as<int>(); // effect: approximate minimum measurable distance
 
-        const int blockSize = 5;
+        // Increased from 5 to 7 to capture curvature shading on smooth cylinders
+        // and scale P1/P2 smoothness propagation across textureless interiors.
+        const int blockSize = sgbm_cfg["block_size"].as<int>();
+
+        const int disp12MaxDiff = sgbm_cfg["disp12_max_diff"].as<int>();
+        const int preFilterCap = sgbm_cfg["pre_filter_cap"].as<int>();
+        const int uniquenessRatio = sgbm_cfg["uniqueness_ratio"].as<int>();
+        const int speckleWindowSize = sgbm_cfg["speckle_window_size"].as<int>();
+        const int speckleRange = sgbm_cfg["speckle_range"].as<int>();
 
         // Input images are converted to grayscale before stereo_->compute().
         const int cn = 1;
 
-        // OpenCV recommended smoothness penalties
+        // OpenCV recommended smoothness penalties (now P1 = 392, P2 = 1568)
         const int P1 = 8 * cn * blockSize * blockSize;
         const int P2 = 32 * cn * blockSize * blockSize;
 
@@ -216,11 +262,11 @@ public:
             blockSize,
             P1,
             P2,
-            1,  // disp12MaxDiff
-            63, // preFilterCap
-            10, // uniquenessRatio
-            50, // speckleWindowSize
-            2,  // speckleRange
+            disp12MaxDiff,     // disp12MaxDiff: changed from 1 to 2
+            preFilterCap,      // preFilterCap
+            uniquenessRatio,   // uniquenessRatio: changed from 10 to 5
+            speckleWindowSize, // speckleWindowSize
+            speckleRange,      // speckleRange
             cv::StereoSGBM::MODE_SGBM_3WAY);
 
         /*
@@ -636,7 +682,7 @@ private:
             std::vector<LanePolynomial>
                 whiteCurveParams =
                     fitLanePolynomialOpenCV(white_line_imgL, point_cloud_3D_, laneW, camera_params_, plane_for_lane_fit_tmp);
-            recordTime("Polynomial fitting");
+            recordTime("Stereo thread synchronization and polynomial fitting");
 
             const double fit_time_ms =
                 std::chrono::duration<double, std::milli>(
@@ -763,7 +809,7 @@ if (detectRoad(road_plane_, XYZ_cam))
 
    // ========== FILTER OBSTACLES TO LANE ==========
 
-   filterObstaclesToLane(
+   filterObstaclesToLane(x
        XYZ_cam,
        filteredMask,
        whiteCurveParams,

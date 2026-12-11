@@ -56,7 +56,7 @@ namespace trajectory_geometry
 
         // Initial tangent magnitude heuristic
         const double tangent_length =
-            std::min(0.5 * distance, 3.0);
+            std::min(0.25 * distance, 3.0);
 
         // Initial tangent: vehicle heading
         const double M0_E =

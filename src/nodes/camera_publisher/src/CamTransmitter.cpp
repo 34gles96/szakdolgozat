@@ -1,10 +1,10 @@
-
 #include <memory>
 #include <functional>
 #include <vector>
 #include <cmath>
 #include <chrono>
 #include <cstddef>
+#include <string>
 
 #include <rclcpp/rclcpp.hpp>
 
@@ -13,6 +13,7 @@
 #include <cv_bridge/cv_bridge.h>
 
 #include <opencv2/opencv.hpp>
+#include <yaml-cpp/yaml.h>
 
 #include <message_filters/subscriber.h>
 #include <message_filters/synchronizer.h>
@@ -35,19 +36,40 @@ public:
                   "use_sim_time", true))
     {
         // =============================================
+        // 0. Load shared stereo & obstacle configuration
+        // =============================================
+
+        const std::string shared_cfg_path =
+            this->declare_parameter<std::string>(
+                "shared_config_path",
+                "/home/base/ADC_27/configData/cam_config/StereoObstacleConfig.yaml");
+
+        const YAML::Node shared_cfg = YAML::LoadFile(shared_cfg_path);
+
+        // =============================================
         // 1. Load camera calibration
         // =============================================
 
-        camera_params_ = loadCameraParams(
-            "/home/base/ADC_27/configData/cam_config/CameraConfig.yaml");
+        const std::string cam_cfg_path =
+            shared_cfg["paths"]["camera_config_path"].as<std::string>();
+
+        camera_params_ = loadCameraParams(cam_cfg_path);
 
         // =============================================
         // 2. Initialize StereoSGBM
         // =============================================
 
-        const int minDisparity = 0;
-        const int numDisparities = 16 * 14;
-        const int blockSize = 5;
+        const YAML::Node sgbm_cfg = shared_cfg["stereo_sgbm"];
+
+        const int minDisparity = sgbm_cfg["min_disparity"].as<int>();
+        const int numDisparities = sgbm_cfg["num_disparities"].as<int>();
+        const int blockSize = sgbm_cfg["block_size"].as<int>();
+        const int disp12MaxDiff = sgbm_cfg["disp12_max_diff"].as<int>();
+        const int preFilterCap = sgbm_cfg["pre_filter_cap"].as<int>();
+        const int uniquenessRatio = sgbm_cfg["uniqueness_ratio"].as<int>();
+        const int speckleWindowSize = sgbm_cfg["speckle_window_size"].as<int>();
+        const int speckleRange = sgbm_cfg["speckle_range"].as<int>();
+        const int stereoSyncMaxMs = sgbm_cfg["stereo_sync_max_ms"].as<int>();
 
         const int cn = 1;
 
@@ -60,20 +82,27 @@ public:
             blockSize,
             P1,
             P2,
-            1,
-            63,
-            10,
-            50,
-            2,
+            disp12MaxDiff,
+            preFilterCap,
+            uniquenessRatio,
+            speckleWindowSize,
+            speckleRange,
             cv::StereoSGBM::MODE_SGBM_3WAY);
 
         // =============================================
-        // 3. Create Pixel3DArray publisher
+        // 3. Create Pixel3DArray and synchronized left image publishers
         // =============================================
+
+        const YAML::Node topics_cfg = shared_cfg["topics"];
 
         publisher_ = this->create_publisher<
             cam_msg_interface::msg::Pixel3DArray>(
-            "/pixel_3d",
+            topics_cfg["point_map_3d"].as<std::string>(),
+            rclcpp::QoS(1));
+
+        left_image_pub_ = this->create_publisher<
+            sensor_msgs::msg::Image>(
+            topics_cfg["synced_left_camera"].as<std::string>(),
             rclcpp::QoS(1));
 
         // =============================================
@@ -84,12 +113,12 @@ public:
 
         sub_left_.subscribe(
             this,
-            "/vehicles/beamng_bridge/sensors/camera_L/colour",
+            topics_cfg["raw_left_camera"].as<std::string>(),
             qos.get_rmw_qos_profile());
 
         sub_right_.subscribe(
             this,
-            "/vehicles/beamng_bridge/sensors/camera_R/colour",
+            topics_cfg["raw_right_camera"].as<std::string>(),
             qos.get_rmw_qos_profile());
 
         // =============================================
@@ -103,7 +132,7 @@ public:
             sub_right_);
 
         sync_->getPolicy()->setMaxIntervalDuration(
-            rclcpp::Duration(std::chrono::milliseconds(20)));
+            rclcpp::Duration(std::chrono::milliseconds(stereoSyncMaxMs)));
 
         sync_->registerCallback(
             std::bind(
@@ -170,7 +199,9 @@ private:
                 return;
             }
 
-            // 4. Publish the complete 3D mapping
+            // 4. Publish the synchronized left image and complete 3D mapping
+
+            left_image_pub_->publish(*msg_left);
 
             publishData(
                 point_cloud_3D,
@@ -267,6 +298,9 @@ private:
 
     rclcpp::Publisher<
         cam_msg_interface::msg::Pixel3DArray>::SharedPtr publisher_;
+
+    rclcpp::Publisher<
+        sensor_msgs::msg::Image>::SharedPtr left_image_pub_;
 };
 
 int main(int argc, char *argv[])

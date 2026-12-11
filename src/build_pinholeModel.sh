@@ -3,31 +3,51 @@
 
 set -e
 
+# =========================================================
+# Workspace configuration
+# =========================================================
+
 # Directory where this script is located
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Actual workspace root: /ADC_27
 WORKSPACE_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 
+# Default: optimized build with debugging information.
+# Override with BUILD_TYPE=Release or BUILD_TYPE=Debug.
+BUILD_TYPE="${BUILD_TYPE:-RelWithDebInfo}"
+
 echo "======================================"
 echo " Building Camera Publisher"
 echo " Workspace: $WORKSPACE_DIR"
+echo " Build type: $BUILD_TYPE"
 echo "======================================"
 
-# ROS 2 base environment
+# =========================================================
+# 1. Source ROS 2 Humble
+# =========================================================
+
 source /opt/ros/humble/setup.bash
 
-# Build from workspace root
+# =========================================================
+# 2. Build camera_publisher and its dependencies
+# =========================================================
+
 cd "$WORKSPACE_DIR"
 
 colcon build \
     --symlink-install \
-    --packages-up-to camera_publisher
+    --packages-up-to camera_publisher \
+    --cmake-args \
+    "-DCMAKE_BUILD_TYPE=$BUILD_TYPE"
 
 echo ""
 echo "Build finished successfully."
 
-# Source overlay inside this script
+# =========================================================
+# 3. Source workspace overlay
+# =========================================================
+
 if [ -f "$WORKSPACE_DIR/install/setup.bash" ]; then
 
     source "$WORKSPACE_DIR/install/setup.bash"
@@ -51,8 +71,12 @@ if [ -f "$WORKSPACE_DIR/install/setup.bash" ]; then
     echo "source $WORKSPACE_DIR/install/setup.bash"
 
 else
-
     echo "[ERROR] $WORKSPACE_DIR/install/setup.bash not found."
     exit 1
-
 fi
+
+echo ""
+echo "======================================"
+echo " Build completed successfully!"
+echo " Build type: $BUILD_TYPE"
+echo "======================================"

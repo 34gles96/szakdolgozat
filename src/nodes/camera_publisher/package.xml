@@ -21,6 +21,7 @@
   <depend>std_msgs</depend>
   <depend>message_filters</depend>
   <depend>cv_bridge</depend>
+  
 
   <!-- Custom message interface -->
   <depend>cam_msg_interface</depend>

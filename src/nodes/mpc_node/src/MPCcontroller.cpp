@@ -505,7 +505,7 @@ private:
         double refHorizon[4 * Np]{};
 
         // TODO: Replace with configured target velocity
-        constexpr double v_reference = 0.5; // m/s
+        constexpr double v_reference = 2.2; // m/s
 
         // Reference horizon diagnostics
         ReferenceHorizonDebug ref_debug;
