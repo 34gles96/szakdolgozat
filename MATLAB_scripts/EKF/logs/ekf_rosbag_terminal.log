@@ -1,0 +1,12 @@
+stdin is not a terminal device. Keyboard handling disabled.[INFO] [1793817628.962230329] [rosbag2_recorder]: Press SPACE for pausing/resuming
+[INFO] [1793817628.963646379] [rosbag2_storage]: Opened database '/ADC_27/logs/ekf_ground_truth/ekf_ground_truth_0.db3' for READ_WRITE.
+[INFO] [1793817628.964569722] [rosbag2_recorder]: Listening for topics...
+[INFO] [1793817628.964614119] [rosbag2_recorder]: Event publisher thread: Starting
+[INFO] [1793817628.964754928] [rosbag2_recorder]: Recording...
+[INFO] [1793817631.872450494] [rosbag2_recorder]: Subscribed to topic '/ground_truth/angular_velocity'
+[INFO] [1793817631.874027181] [rosbag2_recorder]: Subscribed to topic '/ground_truth/gps_base_front'
+[INFO] [1793817631.874746513] [rosbag2_recorder]: Subscribed to topic '/ground_truth/gps_rover_front'
+[INFO] [1793817631.874779065] [rosbag2_recorder]: All requested topics are subscribed. Stopping discovery...
+[INFO] [1793817650.150222142] [rosbag2_cpp]: Writing remaining messages from cache to the bag. It may take a while
+[INFO] [1793817650.151243904] [rosbag2_recorder]: Event publisher thread: Exiting
+[INFO] [1793817650.151430901] [rosbag2_recorder]: Recording stopped

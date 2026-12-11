@@ -1,0 +1,45 @@
+function state = initializeEKFState()
+
+    %% State placeholders
+    state.p  = zeros(3,1);
+    state.q  = zeros(4,1);
+    state.bg = zeros(3,1);
+
+    %% Covariance
+    state.P = zeros(10,10);
+
+    gyro_bias_std = [
+        0.01;
+        0.01;
+        0.01
+    ];
+
+    state.P(8:10,8:10) = ...
+        diag(gyro_bias_std.^2);
+
+    %% Process noise
+   state.Q = zeros(10,10);
+
+
+% currently having cfg in C++ co
+    bicycle_position_std = [
+    0.01;
+    0.01
+    ];
+
+    state.Q(1,1) = bicycle_position_std(1)^2;
+    state.Q(2,2) = bicycle_position_std(2)^2;
+
+
+% Additional process noise for all 10 state variables
+additional_Q_std = 0.01 * ones(10,1);
+
+Q_additional = diag(additional_Q_std.^2);
+
+% Increase the process noise covariance
+state.Q = state.Q + Q_additional;
+
+    %% Placeholder
+    state.p_ecef0 = zeros(3,1);
+
+end

@@ -1,0 +1,6 @@
+topic,average_rate_hz,min_s,max_s,std_dev_s,window
+/vehicle/steering_angle,9.711,0.090,0.128,0.00989,11
+/vehicle/wheelspeed,8.709,0.090,0.152,0.01361,29
+/vehicles/beamng_bridge/sensors/camera_L/colour,7.853,0.092,0.223,0.03731,27
+/vehicles/beamng_bridge/sensors/gps_base_front,8.180,0.109,0.149,0.01030,19
+/vehicles/beamng_bridge/sensors/imu_fast,99.107,0.003,0.038,0.00381,401
